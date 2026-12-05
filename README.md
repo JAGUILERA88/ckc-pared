@@ -15,6 +15,14 @@
 
 Staff panel: double-click the wall, press Esc, or the **✕ Salir** button (bottom left). Pick scenes, rotation, timing, sensitivity, sound, camera.
 
+## Brand (Manual de Identidad Crazy Kids Club 2026)
+
+Keep it on every change:
+- Palette only: azul #32A9FD, amarillo #FDCD41, rosado #FC6AAC, naranja #FD8837, verde #5CCCA0, plus white/black.
+- Type: Lilita One (titles), Ubuntu (body).
+- Logo: `web/marca/logo-negativo.png` (official negative version, for dark backgrounds). Never stretch, recolor, add effects, or go below 160 px wide.
+- Graphic elements: asterisks, wavy line, energy dashes, the logo's eyes.
+
 ## Crazy Kids characters
 
 Put transparent PNGs in `web/personajes/` and list them in `web/personajes/personajes.json`:
