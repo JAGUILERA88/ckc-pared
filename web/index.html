@@ -61,6 +61,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
       <label class="chk"><input type="checkbox" id="aut"> Cambio automático</label>
       <label class="chk"><input type="checkbox" id="snd"> Sonido</label>
       <label class="chk"><input type="checkbox" id="mir"> Espejo de cámara</label>
+      <label class="chk"><input type="checkbox" id="dep"> Profundidad 3D (prueba)</label>
     </div>
     <label class="chars">Personajes de Crazy Kids <span id="charN"></span>
       <input type="file" id="chars" accept="image/png,image/webp" multiple>
@@ -74,7 +75,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
       <button id="close">Volver a la pared</button>
     </div>
     <p id="st"></p>
-    <p class="hint">Doble clic o Esc abre este panel · 1–6 escenas · A automático · S sonido · +/− sensibilidad · M espejo · D calibrar cámara · F pantalla completa</p>
+    <p class="hint">Doble clic o Esc abre este panel · 1–6 escenas · A automático · S sonido · +/− sensibilidad · M espejo · Z profundidad 3D · D calibrar cámara · F pantalla completa</p>
   </div>
 </div>
 <script>
@@ -83,7 +84,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 const PAL=['#FC6AAC','#FDCD41','#32A9FD','#5CCCA0','#FD8837'];
 const NAMES=['Lluvia de bloques','Silueta de bloques','Burbujas musicales','Jardín','Despegue','Torre de bloques'];
 const NOTES=[523.25,587.33,659.25,783.99,880,1046.5];
-const VERSION='2026.12.05-1';
+const VERSION='2026.12.05-2';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const panel=document.getElementById('start'),sel=document.getElementById('cam'),st=document.getElementById('st');
 const video=document.createElement('video');video.muted=true;video.playsInline=true;
@@ -93,7 +94,7 @@ const sctx=sc.getContext('2d',{willReadFrequently:true});
 const mot=new Float32Array(N);let prev=null;
 function load(){try{return JSON.parse(localStorage.getItem('paredViva')||'{}')}catch(e){return{}}}
 function save(){try{localStorage.setItem('paredViva',JSON.stringify(S))}catch(e){}}
-const S=Object.assign({sens:6,mirror:true,auto:true,scene:0,period:75,cam:'',sound:true},load());
+const S=Object.assign({sens:6,mirror:true,auto:true,scene:0,period:75,cam:'',sound:true,depth:true},load());
 if(!(S.scene>=0&&S.scene<NAMES.length))S.scene=0;
 if(!Array.isArray(S.on)||S.on.length!==NAMES.length)S.on=NAMES.map(()=>true);
 const DESC=['Caen bloques y salen volando cuando alguien se mueve.','El movimiento de cada niño se dibuja con bloques de colores.','Burbujas con notas que se revientan y suenan al pasar.','Crecen flores donde se mueven y el personaje de los ojitos los sigue con la mirada.','Entre todos cargan el cohete de bloques hasta que despega.','Una torre alta con un personaje arriba; al pasar, se derrumba y se vuelve a armar.'];
@@ -134,9 +135,33 @@ function brick(c,st,u){
   g.fillStyle=gr;rr(g,0,sh,w,bh,u*.1);g.fill();
   g.fillStyle=shade(c,.55);g.fillRect(u*.1,sh+u*.07,w-u*.2,Math.max(1,u*.06));
   g.strokeStyle=shade(c,-.5);g.lineWidth=Math.max(1,u*.04);rr(g,.5,sh+.5,w-1,bh-1,u*.1);g.stroke();
-  s.w=w;s.h=bh+sh;s.sh=sh;sprites.set(k,s);return s;
+  s.w=w;s.h=bh+sh;s.sh=sh;s.top=shade(c,.3);s.side=shade(c,-.32);s.bot=shade(c,-.5);sprites.set(k,s);return s;
 }
-function drawBrick(s,x,y,r,a){if(a!==undefined)ctx.globalAlpha=a;if(r){ctx.save();ctx.translate(x+s.w/2,y+s.h/2);ctx.rotate(r);ctx.drawImage(s,-s.w/2,-s.h/2,s.w,s.h);ctx.restore()}else ctx.drawImage(s,x,y,s.w,s.h);ctx.globalAlpha=1}
+/* ---------- profundidad 3D (prueba): punto de fuga que se mueve al lado contrario de la gente, como una ventana ---------- */
+const VP={x:0,y:0};
+function updVP(dt){const t=performance.now()/1000,tx=C.mass>2?W/2+(.5-C.x)*W*.5:W/2+Math.sin(t*.25)*W*.06;VP.x+=(tx-VP.x)*Math.min(1,dt*2.5);VP.y=H*.42}
+function extrude(s,cx,cy,r,sc,z){
+  const x0=-s.w/2,x1=s.w/2,y0=-s.h/2+s.sh,y1=s.h/2,dx=VP.x-cx,dy=VP.y-cy,c=Math.cos(-r),si=Math.sin(-r);
+  const lx=(dx*c-dy*si)/sc,ly=(dx*si+dy*c)/sc,k=.07*(1+z*1.5),P=(px,py)=>[px+(lx-px)*k,py+(ly-py)*k];
+  const face=(ax,ay,bx,by,col)=>{const A=P(ax,ay),B=P(bx,by);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(B[0],B[1]);ctx.lineTo(A[0],A[1]);ctx.closePath();ctx.fill()};
+  if(ly<y0)face(x0,y0,x1,y0,s.top);else if(ly>y1)face(x0,y1,x1,y1,s.bot);
+  if(lx<x0)face(x0,y0,x0,y1,s.side);else if(lx>x1)face(x1,y0,x1,y1,s.side);
+}
+function drawBrick(s,x,y,r,a,z){
+  if(a!==undefined)ctx.globalAlpha=a;
+  const sc=1+(z||0)*.45,cx=x+s.w/2,cy=y+s.h/2;
+  ctx.save();ctx.translate(cx,cy);if(r)ctx.rotate(r);if(sc!==1)ctx.scale(sc,sc);
+  if(S.depth)extrude(s,cx,cy,r||0,sc,z||0);
+  ctx.drawImage(s,-s.w/2,-s.h/2,s.w,s.h);ctx.restore();ctx.globalAlpha=1;
+}
+function drawRoom(){
+  if(!S.depth)return;const fy=floorY(),bw=W*.34,bh=H*.3,bx=VP.x-bw/2,by=VP.y-bh/2;
+  ctx.save();ctx.strokeStyle='rgba(50,169,253,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.rect(bx,by,bw,bh);
+  [[0,0,bx,by],[W,0,bx+bw,by],[0,fy,bx,by+bh],[W,fy,bx+bw,by+bh]].forEach(([a,b,c,d])=>{ctx.moveTo(a,b);ctx.lineTo(c,d)});
+  for(let i=1;i<6;i++){const t=(i/6)**2,yy=by+bh+(fy-by-bh)*t;ctx.moveTo(bx*(1-t),yy);ctx.lineTo(bx+bw+(W-bx-bw)*t,yy)}
+  for(let i=1;i<6;i++){const f=i/6;ctx.moveTo(bx+bw*f,by+bh);ctx.lineTo(W*f,fy)}
+  ctx.stroke();ctx.restore();
+}
 function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,Math.PI*2);ctx.fill()}
 function toast(t){toastMsg=t;toastT=2}
 
@@ -174,29 +199,29 @@ const floorY=()=>H-26;
 /* ---------- escena 1: lluvia de bloques ---------- */
 const R={b:[],hm:new Float32Array(1),cols:1,acc:0,msgT:0};
 function rainReset(){R.b.length=0;R.cols=Math.max(1,Math.floor(W/U));R.hm=new Float32Array(R.cols)}
-function newBrick(x,y,vx,vy){if(R.b.length>240)return;R.b.push({x,y,vx,vy,r:0,vr:(R1()-.5)*2,c:pick(PAL),st:1+(R1()*4|0),landed:false,ghost:false,cd:0})}
+function newBrick(x,y,vx,vy,z){if(R.b.length>240)return;R.b.push({x,y,vx,vy,z:z||0,r:0,vr:(R1()-.5)*2,c:pick(PAL),st:1+(R1()*4|0),landed:false,ghost:false,cd:0})}
 function collapse(){for(const b of R.b){if(!b.landed)continue;b.landed=false;b.ghost=R1()<.6;b.vy=-250-R1()*550;b.vx=(R1()-.5)*500;b.vr=(R1()-.5)*10}R.hm.fill(0);R.msgT=2.2;tone(NOTES[5],.4,'triangle',.12)}
 function rebuildHM(){R.hm.fill(0);for(const b of R.b)if(b.landed){const s=brick(b.c,b.st,U),c0=Math.round(b.x/U);for(let c=c0;c<c0+b.st&&c<R.cols;c++)R.hm[c]=Math.max(R.hm[c],floorY()-(b.y+s.sh))}}
 function rainStep(dt){
   R.acc+=dt*(1.4+activity*40);
   while(R.acc>1){R.acc--;newBrick(R1()*Math.max(1,W-U*2),-U*2,(R1()-.5)*40,60+R1()*80)}
-  for(let k=0;k<6;k++){const gx=R1()*GW|0,gy=R1()*GH|0;if(mot[gy*GW+gx]>.8&&R1()<.35)newBrick(Math.max(0,gx/GW*W-U),gy/GH*H,(R1()-.5)*300,-300-R1()*300)}
+  for(let k=0;k<6;k++){const gx=R1()*GW|0,gy=R1()*GH|0;if(mot[gy*GW+gx]>.8&&R1()<.35)newBrick(Math.max(0,gx/GW*W-U),gy/GH*H,(R1()-.5)*300,-300-R1()*300,1)}
   let rebuild=false;
   for(const b of R.b){
     const s=brick(b.c,b.st,U),cx=b.x+s.w/2,cy=b.y+s.h/2;b.cd-=dt;
     if(b.cd<=0&&m(cx,cy)>.5){
-      b.vx+=(R1()-.5)*500;b.vy=-350-R1()*400;b.vr=(R1()-.5)*10;b.cd=.5;tone(pick(NOTES),.12,'square',.04);
+      b.vx+=(R1()-.5)*500;b.vy=-350-R1()*400;b.vr=(R1()-.5)*10;b.cd=.5;b.z=1.4;tone(pick(NOTES),.12,'square',.04);
       if(b.landed){b.landed=false;rebuild=true;for(const o of R.b)if(o.landed&&o.y<b.y&&o.x<b.x+s.w&&o.x+brick(o.c,o.st,U).w>b.x){o.landed=false;o.vy=-120;o.vr=(R1()-.5)*4}}
     }
     if(b.landed)continue;
-    b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;b.vx*=.995;
+    b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;b.vx*=.995;b.z*=Math.pow(.35,dt);
     if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)*.6}
     if(b.x+s.w>W){b.x=W-s.w;b.vx=-Math.abs(b.vx)*.6}
     if(b.vy>0&&!b.ghost){
       const c0=Math.max(0,Math.min(R.cols-b.st,Math.round(b.x/U)));let top=0;
       for(let c=c0;c<c0+b.st;c++)top=Math.max(top,R.hm[c]);
       const fy=floorY()-top;
-      if(b.y+s.h>=fy){b.x=c0*U;b.y=fy-s.h;b.landed=true;b.r=b.vx=b.vy=0;for(let c=c0;c<c0+b.st;c++)R.hm[c]=floorY()-(b.y+s.sh)}
+      if(b.y+s.h>=fy){b.x=c0*U;b.y=fy-s.h;b.landed=true;b.r=b.vx=b.vy=b.z=0;for(let c=c0;c<c0+b.st;c++)R.hm[c]=floorY()-(b.y+s.sh)}
     }
   }
   if(rebuild)rebuildHM();
@@ -205,7 +230,7 @@ function rainStep(dt){
   R.b=R.b.filter(b=>b.y<H+U*3);
 }
 function rainDraw(dt){
-  for(const b of R.b)drawBrick(brick(b.c,b.st,U),b.x,b.y,b.r);
+  for(const b of R.b)drawBrick(brick(b.c,b.st,U),b.x,b.y,b.r,undefined,b.z);
   if(R.msgT>0){R.msgT-=dt;bigWord('¡Lo construiste!',H*.3,Math.min(1,R.msgT*2),.6)}
 }
 
@@ -405,7 +430,7 @@ function towerCollapse(hx,hy){
   T.cy=towerTop();T.state='fall';T.t=0;T.msgT=2.4;
   for(const b of T.b){if(b.state==='wait'){b.state='gone';continue}
     const s=brick(b.c,b.st,U),dx=(b.x+s.w/2-hx)/W;b.state='fall';
-    b.vx=(dx>=0?1:-1)*(120+R1()*300)+dx*600;b.vy=-150-R1()*450;b.vr=(R1()-.5)*8;b.cd=.3}
+    b.vx=(dx>=0?1:-1)*(120+R1()*300)+dx*600;b.vy=-150-R1()*450;b.vr=(R1()-.5)*8;b.cd=.3;b.z=.6+R1()*.9}
   T.cx=W/2;T.cvx=(R1()-.5)*320;T.cvy=-520;T.cvr=(R1()-.5)*6;
   spark(hx,hy,null,24,320,.9,U*.22);tone(196,.6,'sawtooth',.09);
 }
@@ -428,7 +453,7 @@ function towerStep(dt){
     const fy=floorY();
     for(const b of T.b){if(b.state!=='fall')continue;const s=brick(b.c,b.st,U);b.cd-=dt;
       if(b.cd<=0&&m(b.x+s.w/2,b.y+s.h/2)>.5){b.vy=-400-R1()*300;b.vx+=(R1()-.5)*400;b.vr=(R1()-.5)*8;b.cd=.4;tone(pick(NOTES),.1,'square',.04)}
-      b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;
+      b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;b.z=(b.z||0)*Math.pow(.4,dt);
       if(b.y+s.h>fy){b.y=fy-s.h;if(b.vy>0)b.vy*=-.3;if(Math.abs(b.vy)<40)b.vy=0;b.vx*=.8;b.vr*=.7}
       if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)*.5}if(b.x+s.w>W){b.x=W-s.w;b.vx=-Math.abs(b.vx)*.5}}
     T.cvy+=900*dt;T.cx+=T.cvx*dt;T.cy+=T.cvy*dt;T.cr+=T.cvr*dt;
@@ -438,7 +463,7 @@ function towerStep(dt){
   }
 }
 function towerDraw(dt){
-  for(const b of T.b)if(b.state!=='wait'&&b.state!=='gone')drawBrick(brick(b.c,b.st,U),b.x,b.y,b.r);
+  for(const b of T.b)if(b.state!=='wait'&&b.state!=='gone')drawBrick(brick(b.c,b.st,U),b.x,b.y,b.r,undefined,b.z||0);
   const h=Math.min(H*.16,W*.3),t=performance.now()/1000;
   if(T.state==='stand'){ctx.save();ctx.translate(W/2,T.cy);ctx.scale(T.pop,T.pop);figure(T.ch,0,Math.sin(t*3)*h*.03,h,Math.sin(t*2)*.05,activity>.01?1:0);ctx.restore()}
   else if(T.state==='fall')figure(T.ch,T.cx,T.cy,h,T.cr,1);
@@ -449,7 +474,7 @@ function towerDraw(dt){
 const STEP=[rainStep,silStep,bubStep,gardenStep,rocketStep,towerStep],DRAW=[rainDraw,silDraw,bubDraw,gardenDraw,rocketDraw,towerDraw];
 let last=performance.now(),fps=60,trans=0,sceneT=0,pendingReload=false;
 function switchScene(n){S.scene=n;sceneT=0;trans=1;P=[];save();if(n===0)rainReset();if(n===2)B=[];if(n===3)F=[];if(n===4)rocketReset();if(n===5)towerReset()}
-function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);U=Math.max(16,Math.min(W/14,H/10));sprites.clear();rainReset();setupSil();towerReset()}
+function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);U=Math.max(16,Math.min(W/14,H/10));VP.x=W/2;VP.y=H*.42;sprites.clear();rainReset();setupSil();towerReset()}
 function frame(t){
   const dt=Math.min(.05,Math.max(.001,(t-last)/1000));last=t;fps=fps*.95+(1/dt)*.05;
   sample(dt);
@@ -457,6 +482,7 @@ function frame(t){
   const busy=(S.scene===4&&K.state!=='charge')||(S.scene===5&&T.state==='fall');
   if(S.auto&&sceneT>S.period&&idleT>1.5&&!busy){const n=nextScene();if(n!==S.scene)switchScene(n);else sceneT=0}
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  updVP(dt);drawRoom();
   STEP[S.scene](dt);DRAW[S.scene](dt);
   pStep(dt);pDraw();
   cameo(dt);attract(dt);footer();
@@ -497,7 +523,7 @@ function nextScene(){for(let i=1;i<=NAMES.length;i++){const n=(S.scene+i)%NAMES.
 function renderPanel(){
   scenesEl.innerHTML=NAMES.map((n,i)=>`<div class="sc${i===S.scene?' now':''}"><button class="play" data-i="${i}" aria-label="Mostrar ${n}">${ICONS[i]}<b>${i+1} · ${n}</b><span>${DESC[i]}</span></button><label class="sw"><input type="checkbox" data-on="${i}"${S.on[i]?' checked':''}> En rotación</label></div>`).join('');
   per.value=S.period;$('perV').textContent=S.period+' s';sen.value=S.sens;$('senV').textContent=S.sens+'/10';
-  aut.checked=S.auto;snd.checked=S.sound;mir.checked=S.mirror;
+  aut.checked=S.auto;snd.checked=S.sound;mir.checked=S.mirror;$('dep').checked=S.depth;
 }
 function openPanel(){renderPanel();panel.classList.remove('hide')}
 scenesEl.addEventListener('click',e=>{const b=e.target.closest('.play');if(!b)return;const i=+b.dataset.i;audioInit();switchScene(i);panel.classList.add('hide');toast(NAMES[i])});
@@ -507,6 +533,7 @@ sen.addEventListener('input',()=>{S.sens=+sen.value;$('senV').textContent=S.sens
 aut.addEventListener('change',()=>{S.auto=aut.checked;save()});
 snd.addEventListener('change',()=>{S.sound=snd.checked;audioInit();save()});
 mir.addEventListener('change',()=>{S.mirror=mir.checked;save()});
+$('dep').addEventListener('change',e=>{S.depth=e.target.checked;save()});
 $('close').addEventListener('click',()=>{audioInit();panel.classList.add('hide')});
 cv.addEventListener('dblclick',openPanel);
 $('exit').addEventListener('click',openPanel);
@@ -532,6 +559,7 @@ addEventListener('keydown',e=>{
   else if(k==='a'){S.auto=!S.auto;toast('Cambio automático: '+(S.auto?'sí':'no'))}
   else if(k==='s'){S.sound=!S.sound;audioInit();toast('Sonido: '+(S.sound?'sí':'no'))}
   else if(k==='m'){S.mirror=!S.mirror;toast('Espejo: '+(S.mirror?'sí':'no'))}
+  else if(k==='z'){S.depth=!S.depth;toast('Profundidad 3D: '+(S.depth?'sí':'no'))}
   else if(k==='+'||k==='='){S.sens=Math.min(10,S.sens+1);toast('Sensibilidad '+S.sens+'/10')}
   else if(k==='-'||k==='_'){S.sens=Math.max(1,S.sens-1);toast('Sensibilidad '+S.sens+'/10')}
   else if(k==='d'){debug=!debug;cv.style.cursor=debug?'default':'none'}
