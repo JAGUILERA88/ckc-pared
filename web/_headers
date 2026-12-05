@@ -1,0 +1,10 @@
+/*
+  Permissions-Policy: camera=(self), fullscreen=(self), autoplay=(self)
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/version.txt
+  Cache-Control: no-cache
+/personajes/personajes.json
+  Cache-Control: no-cache

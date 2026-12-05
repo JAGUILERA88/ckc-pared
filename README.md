@@ -1,0 +1,47 @@
+# ckc-pared
+
+**Pared Viva** for Crazy Kids Club: ambient interactive wall projection. Whoever walks by or moves in front of the Orbbec Astra Pro camera makes the wall react. Full-body movement only, no precise hand gestures.
+
+## Scenes
+
+| # | Scene | What happens |
+|---|---|---|
+| 1 | Lluvia de bloques | Bricks rain, stack above the LEGO wall, fly off when someone moves |
+| 2 | Silueta de bloques | Movement drawn as colored bricks with a trail |
+| 3 | Burbujas musicales | Note bubbles pop with a soft tone |
+| 4 | Jardín | Flowers grow where people move; a big flower follows them with its eyes |
+| 5 | Despegue | Group movement charges a brick rocket until it launches |
+| 6 | Torre de bloques | Tall tower with a character on top; walking past knocks it down, it rebuilds |
+
+Staff panel: double-click the wall, press Esc, or the **✕ Salir** button (bottom left). Pick scenes, rotation, timing, sensitivity, sound, camera.
+
+## Crazy Kids characters
+
+Put transparent PNGs in `web/personajes/` and list them in `web/personajes/personajes.json`:
+
+```json
+{ "personajes": [ { "nombre": "Nombre", "imagen": "nombre.png" } ] }
+```
+
+They stand on top of the tower and peek over the LEGO wall in the other scenes. Without characters, the flower mascot is used.
+
+## Deploy (Cloudflare Worker `crazy-kids-pared`)
+
+Every push to `main` deploys automatically via GitHub Actions. Repo secrets needed once: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`.
+
+Manual: `npx wrangler deploy`
+
+**On every release bump `web/version.txt` and `VERSION` in `web/index.html` to the same value.** The projector checks every 3 minutes and reloads itself when nobody is moving.
+
+## Projector PC (kiosk)
+
+Chrome shortcut, so it opens full screen, with sound and the camera already allowed:
+
+```
+chrome.exe --kiosk --autoplay-policy=no-user-gesture-required https://crazy-kids-pared.<subdomain>.workers.dev/#auto
+```
+
+`#auto` starts the camera on load (accept the camera permission once). Only one app can use the Astra at a time: close the Arcade first.
+
+---
+Created by Airsoft Club House.
