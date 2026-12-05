@@ -27,7 +27,7 @@ They stand on top of the tower and peek over the LEGO wall in the other scenes. 
 
 ## Deploy (Cloudflare Worker `crazy-kids-pared`)
 
-Every push to `main` deploys automatically via GitHub Actions. Repo secrets needed once: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`.
+Connected to this repo through Cloudflare Workers Builds: every push to `main` builds and deploys automatically. No tokens or GitHub secrets needed.
 
 Manual: `npx wrangler deploy`
 
