@@ -8,3 +8,5 @@
   Cache-Control: no-cache
 /personajes/personajes.json
   Cache-Control: no-cache
+/config.json
+  Cache-Control: no-cache

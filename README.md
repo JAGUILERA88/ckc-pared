@@ -11,6 +11,7 @@
 | 3 | Burbujas musicales | Note bubbles pop with a soft tone |
 | 4 | Jardín | Flowers grow where people move; a big flower follows them with its eyes |
 | 5 | Despegue | Group movement charges a brick rocket until it launches |
+| 7 | La pandilla KIDS | The logo letters K, i, D, S come alive with the brand eyes, follow people and jump with their note |
 | 6 | Torre de bloques | Tall tower with a character on top; walking past knocks it down, it rebuilds |
 
 Staff panel: double-click the wall, press Esc, or the **✕ Salir** button (bottom left). Pick scenes, rotation, timing, sensitivity, sound, camera.
@@ -22,6 +23,18 @@ Keep it on every change:
 - Type: Lilita One (titles), Ubuntu (body).
 - Logo: `web/marca/logo-negativo.png` (official negative version, for dark backgrounds). Never stretch, recolor, add effects, or go below 160 px wide.
 - Graphic elements: asterisks, wavy line, energy dashes, the logo's eyes.
+
+## Season, background and high contrast
+
+Panel: season (Normal / Navidad), wall background color (presets + picker) and **Alto contraste** for a bright room on a white wall (white outlines, bigger shapes, stronger particles).
+
+Remote control: edit `web/config.json` and **increase `rev`**. The wall applies it within 3 minutes, no visit to the salon needed:
+
+```json
+{ "rev": 2, "temporada": "navidad", "fondo": "#b3121f", "altoContraste": true }
+```
+
+Christmas mode: snow that moves aside when people move, gifts instead of bricks, ornaments instead of bubbles, trees instead of flowers, Santa hats on characters, "¡Feliz Navidad!" attract.
 
 ## Crazy Kids characters
 
