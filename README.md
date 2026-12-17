@@ -11,6 +11,11 @@
 | 3 | Burbujas musicales | Note bubbles pop with a soft tone |
 | 4 | Jardín | Flowers grow where people move; a big flower follows them with its eyes |
 | 5 | Despegue | Group movement charges a brick rocket until it launches |
+| 9 | ¡Feliz cumpleaños! | Balloons pop with movement; birthday kid's name (panel or `cumpleanos` in config.json) and the Happy Birthday tune every 15 pops |
+| 10 | Peluquería loca | Character with giant colorful hair; movement cuts it; new look when almost all is cut, then it regrows |
+| 11 | Mosaico misterioso | Movement fills a 12×12 brick grid revealing pixel art (tree, the D, rocket, heart, star) |
+| 12 | Lluvia de dulces | Catch falling gumballs to fill the jar; it bursts when full |
+| 13 | Carrera en la pista | Brick cars drive down a road into the real LEGO track; movement gives turbo |
 | 8 | Fábrica de fichas | Bricks pop out of the LEGO bins (bottom edge), jump and land on the green board; movement makes them jump higher. Set bins side in the panel |
 | 7 | La pandilla KIDS | The logo letters K, i, D, S come alive with the brand eyes, follow people and jump with their note |
 | 6 | Torre de bloques | Tall tower with a character on top; walking past knocks it down, it rebuilds |
@@ -34,7 +39,7 @@ Panel: season (Normal / Navidad), wall background color (presets + picker) and *
 Remote control: edit `web/config.json` and **increase `rev`**. The wall applies it within 3 minutes, no visit to the salon needed:
 
 ```json
-{ "rev": 2, "temporada": "navidad", "fondo": "#b3121f", "altoContraste": true }
+{ "rev": 3, "temporada": "navidad", "fondo": "#000000", "altoContraste": true, "cumpleanos": "Valentina" }
 ```
 
 Christmas mode: snow that moves aside when people move, gifts instead of bricks, ornaments instead of bubbles, trees instead of flowers, Santa hats on characters, "¡Feliz Navidad!" attract.
