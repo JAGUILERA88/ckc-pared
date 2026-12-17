@@ -95,7 +95,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
 const PAL=['#FC6AAC','#FDCD41','#32A9FD','#5CCCA0','#FD8837'];
 const NAMES=['Lluvia de bloques','Silueta de bloques','Burbujas musicales','Jardín','Despegue','Torre de bloques','La pandilla KIDS'];
 const NOTES=[523.25,587.33,659.25,783.99,880,1046.5];
-const VERSION='2026.12.16-1';
+const VERSION='2026.12.17-1';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const panel=document.getElementById('start'),sel=document.getElementById('cam'),st=document.getElementById('st');
 const video=document.createElement('video');video.muted=true;video.playsInline=true;
@@ -516,10 +516,12 @@ function kidLetter(l,x,by,h,lx,ly,rot,sq){
   ctx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if(S.hc){ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=fs*.08;ctx.strokeText(l.ch,0,0)}
   ctx.fillStyle=l.c;ctx.fillText(l.ch,0,0);
-  const gw=ctx.measureText(l.ch).width,narrow=l.ch==='i',er=narrow?gw*.24:Math.min(h*.12,gw*.17),ey=narrow?-h*.36:-h*.5,sep=narrow?er*1.05:Math.min(gw*.2,er*1.45);
+  const gw=ctx.measureText(l.ch).width,narrow=l.ch==='i';
+  if(l.ch==='D'){ctx.fillStyle=l.c;rr(ctx,-gw*.18,-h*.86,gw*.4,h*.72,gw*.1);ctx.fill()}
+  let er,ey,sep,ex=0;if(l.ch==='D'){er=h*.15;ey=-h*.5;sep=er*.8;ex=gw*.05}else if(narrow){er=gw*.3;ey=-h*.42;sep=er*.92}else{er=Math.min(h*.12,gw*.17);ey=-h*.5;sep=Math.min(gw*.2,er*1.45)}
   const px=lx-x,py=ly-(by+ey),d=Math.hypot(px,py)||1,ox=px/d*er*.4,oy=py/d*er*.45;
-  for(const sd of[-1,1]){if(l.blink>0){ctx.strokeStyle='#000';ctx.lineWidth=er*.35;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sd*sep-er*.7,ey);ctx.lineTo(sd*sep+er*.7,ey);ctx.stroke();continue}
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*sep,ey,er*.8,er,0,0,Math.PI*2);ctx.fill();circle(sd*sep+ox,ey+oy,er*.45,'#000')}
+  for(const sd of[-1,1]){const exx=ex+sd*sep;if(l.blink>0){ctx.strokeStyle='#000';ctx.lineWidth=er*.35;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(exx-er*.7,ey);ctx.lineTo(exx+er*.7,ey);ctx.stroke();continue}
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(exx,ey,er*.8,er,0,0,Math.PI*2);ctx.fill();circle(exx+ox,ey+oy,er*.45,'#000');circle(exx+ox-er*.15,ey+oy-er*.15,er*.13,'#fff')}
   if(XMAS())hat(narrow?gw*.05:0,-h*.98,Math.max(h*.34,gw*.6),-.18);
   ctx.restore();
 }
