@@ -11,6 +11,7 @@
 | 3 | Burbujas musicales | Note bubbles pop with a soft tone |
 | 4 | Jardín | Flowers grow where people move; a big flower follows them with its eyes |
 | 5 | Despegue | Group movement charges a brick rocket until it launches |
+| 8 | Fábrica de fichas | Bricks pop out of the LEGO bins (bottom edge), jump and land on the green board; movement makes them jump higher. Set bins side in the panel |
 | 7 | La pandilla KIDS | The logo letters K, i, D, S come alive with the brand eyes, follow people and jump with their note |
 | 6 | Torre de bloques | Tall tower with a character on top; walking past knocks it down, it rebuilds |
 
@@ -25,6 +26,8 @@ Keep it on every change:
 - Graphic elements: asterisks, wavy line, energy dashes, the logo's eyes.
 
 ## Season, background and high contrast
+
+Bright salon on a white wall: use **Alto contraste** with **black background**. A colored background projects as a pale wash and kills contrast; black sends all the projector light to the elements. High contrast boosts saturation, flattens bricks to solid color and thickens white outlines.
 
 Panel: season (Normal / Navidad), wall background color (presets + picker) and **Alto contraste** for a bright room on a white wall (white outlines, bigger shapes, stronger particles).
 

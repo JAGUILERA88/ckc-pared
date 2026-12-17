@@ -1,6 +1,6 @@
 {
-  "rev": 1,
+  "rev": 2,
   "temporada": "navidad",
-  "fondo": "#b3121f",
+  "fondo": "#000000",
   "altoContraste": true
 }

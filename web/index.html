@@ -69,6 +69,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
       <label class="chk"><input type="checkbox" id="dep"> Profundidad 3D (prueba)</label>
     </div>
     <div class="set">
+      <label>Cajas de fichas (escena Fábrica)<select id="bins"><option value="left">A la izquierda</option><option value="right">A la derecha</option></select></label>
       <label>Temporada<select id="sea"><option value="normal">Normal</option><option value="navidad">Navidad</option></select></label>
       <label class="chk"><input type="checkbox" id="hc"> Alto contraste (pared blanca con mucha luz)</label>
     </div>
@@ -86,16 +87,16 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font-f
       <button id="close">Volver a la pared</button>
     </div>
     <p id="st"></p>
-    <p class="hint">Doble clic o Esc abre este panel · 1–7 escenas · A automático · S sonido · +/− sensibilidad · M espejo · Z profundidad 3D · D calibrar cámara · F pantalla completa</p>
+    <p class="hint">Doble clic o Esc abre este panel · 1–8 escenas · A automático · S sonido · +/− sensibilidad · M espejo · Z profundidad 3D · D calibrar cámara · F pantalla completa</p>
   </div>
 </div>
 <script>
 {
 /* paleta oficial del Manual de Identidad Crazy Kids Club 2026 */
 const PAL=['#FC6AAC','#FDCD41','#32A9FD','#5CCCA0','#FD8837'];
-const NAMES=['Lluvia de bloques','Silueta de bloques','Burbujas musicales','Jardín','Despegue','Torre de bloques','La pandilla KIDS'];
+const NAMES=['Lluvia de bloques','Silueta de bloques','Burbujas musicales','Jardín','Despegue','Torre de bloques','La pandilla KIDS','Fábrica de fichas'];
 const NOTES=[523.25,587.33,659.25,783.99,880,1046.5];
-const VERSION='2026.12.17-1';
+const VERSION='2026.12.17-2';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const panel=document.getElementById('start'),sel=document.getElementById('cam'),st=document.getElementById('st');
 const video=document.createElement('video');video.muted=true;video.playsInline=true;
@@ -105,13 +106,13 @@ const sctx=sc.getContext('2d',{willReadFrequently:true});
 const mot=new Float32Array(N);let prev=null;
 function load(){try{return JSON.parse(localStorage.getItem('paredViva')||'{}')}catch(e){return{}}}
 function save(){try{localStorage.setItem('paredViva',JSON.stringify(S))}catch(e){}}
-const S=Object.assign({sens:6,mirror:true,auto:true,scene:0,period:75,cam:'',sound:true,depth:true,bg:'#000000',hc:false,season:'normal',cfgRev:0},load());
+const S=Object.assign({sens:6,mirror:true,auto:true,scene:0,period:75,cam:'',sound:true,depth:true,bg:'#000000',hc:false,season:'normal',cfgRev:0,bins:'left'},load());
 if(!/^#[0-9a-fA-F]{6}$/.test(S.bg))S.bg='#000000';
 const XMAS=()=>S.season==='navidad';
 const BGS=[['#000000','Negro (sin luz)'],['#2b2b2b','Gris oscuro'],['#0b5d2a','Verde Navidad'],['#b3121f','Rojo Navidad'],['#0b2a5b','Azul noche'],['#32A9FD','Azul CKC'],['#FC6AAC','Rosado CKC'],['#5CCCA0','Verde CKC']];
 if(!(S.scene>=0&&S.scene<NAMES.length))S.scene=0;
 if(!Array.isArray(S.on)||S.on.length!==NAMES.length)S.on=NAMES.map(()=>true);
-const DESC=['Caen bloques y salen volando cuando alguien se mueve.','El movimiento de cada niño se dibuja con bloques de colores.','Burbujas con notas que se revientan y suenan al pasar.','Crecen flores donde se mueven y el personaje de los ojitos los sigue con la mirada.','Entre todos cargan el cohete de bloques hasta que despega.','Una torre alta con un personaje arriba; al pasar, se derrumba y se vuelve a armar.','Las letras K, i, D, S del logo cobran vida: siguen con los ojitos a quien pasa y saltan con su nota.'];
+const DESC=['Caen bloques y salen volando cuando alguien se mueve.','El movimiento de cada niño se dibuja con bloques de colores.','Burbujas con notas que se revientan y suenan al pasar.','Crecen flores donde se mueven y el personaje de los ojitos los sigue con la mirada.','Entre todos cargan el cohete de bloques hasta que despega.','Una torre alta con un personaje arriba; al pasar, se derrumba y se vuelve a armar.','Las letras K, i, D, S del logo cobran vida: siguen con los ojitos a quien pasa y saltan con su nota.','Las fichas salen de las cajas, saltan y caen en el tablero verde de LEGO; al moverte saltan más alto.'];
 const sb=(x,y,n,c,r)=>`<g transform="rotate(${r||0} ${x+n*7} ${y+6})"><rect x="${x}" y="${y}" width="${n*14}" height="13" rx="2.5" fill="${c}"/>${Array.from({length:n},(_,i)=>`<rect x="${x+i*14+3.5}" y="${y-3.5}" width="7" height="4.5" rx="1" fill="${c}"/>`).join('')}</g>`;
 const sv=s=>`<svg viewBox="0 0 120 90" aria-hidden="true">${s}</svg>`;
 const PERSON=[[5,1],[6,1],[5,2],[6,2],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[4,4],[5,4],[6,4],[7,4],[4,5],[5,5],[6,5],[7,5],[4,6],[7,6],[4,7],[7,7]];
@@ -123,6 +124,7 @@ const ICONS=[
   sv(sb(32,74,1,'#FD8837')+sb(74,74,1,'#FD8837')+sb(46,74,2,'#32A9FD')+sb(46,60,2,'#FC6AAC')+sb(46,46,2,'#32A9FD')+sb(46,32,2,'#FDCD41')+sb(53,18,1,'#FC6AAC')+'<path d="M53 14.5h14L60 2z" fill="#FDCD41"/><circle cx="60" cy="52" r="4.5" fill="#FFFFFF" stroke="#111" stroke-width="1.5"/>'+[0,1,2,3,4,5,6,7].map(i=>`<rect x="104" y="${78-i*9}" width="8" height="7" rx="1.5" fill="${PAL[i%PAL.length]}" opacity="${i<5?1:.2}"/>`).join('')),
   sv([0,1,2,3,4].map(r=>(r%2?[[1,0],[2,1],[1,3]]:[[2,0],[2,2]]).map(([n,o],k)=>sb(32+o*14,76-r*14,n,PAL[(r*3+k)%PAL.length])).join('')).join('')+'<circle cx="60" cy="10" r="7" fill="#FDCD41"/><circle cx="57.5" cy="9" r="1.6" fill="#111"/><circle cx="62.5" cy="9" r="1.6" fill="#111"/>'+sb(84,76,1,'#32A9FD',35)+sb(96,64,1,'#FC6AAC',-25))
   ,sv([['K','#32A9FD',22],['i','#FDCD41',47],['D','#FC6AAC',70],['S','#FD8837',98]].map(([c,col,x])=>`<text x="${x}" y="76" font-family="Lilita One,sans-serif" font-size="54" text-anchor="middle" fill="${col}">${c}</text>`).join('')+'<ellipse cx="64" cy="48" rx="4.5" ry="6" fill="#fff"/><ellipse cx="76" cy="48" rx="4.5" ry="6" fill="#fff"/><circle cx="65" cy="50" r="2.4" fill="#000"/><circle cx="77" cy="50" r="2.4" fill="#000"/>')
+  ,sv('<rect x="4" y="62" width="34" height="24" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>'+[[9,70,'#FC6AAC'],[17,74,'#32A9FD'],[25,69,'#FDCD41'],[31,75,'#5CCCA0']].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="6" height="5" fill="${c}"/>`).join('')+'<rect x="66" y="70" width="50" height="16" rx="2" fill="#1f9d4c"/><path d="M22 62Q55 -6 92 68" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" fill="none"/>'+sb(30,30,1,'#FD8837',-30)+sb(52,14,2,'#FC6AAC',15)+sb(76,34,1,'#32A9FD',30)+sb(84,57,2,'#FDCD41'))
 ];
 let W=0,H=0,DPR=1,U=40,camOn=false,camLabel='',activity=0,idleT=0,debug=false,toastT=0,toastMsg='';
 const C={x:.5,y:.5,mass:0};
@@ -141,17 +143,17 @@ const sprites=new Map();
 function shade(h,a){const n=parseInt(h.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
 function brick(c,st,u,gift){
-  const k=c+st+'|'+Math.round(u)+(gift?'g':'');let s=sprites.get(k);if(s)return s;
+  const k=c+st+'|'+Math.round(u)+(gift?'g':'')+(S.hc?'h':'');let s=sprites.get(k);if(s)return s;
   const sh=u*.22,bh=u*1.1,w=st*u;
   s=document.createElement('canvas');s.width=Math.ceil(w*DPR);s.height=Math.ceil((bh+sh)*DPR);
   const g=s.getContext('2d');g.scale(DPR,DPR);
   for(let i=0;i<st;i++){g.fillStyle=shade(c,.12);rr(g,i*u+u*.2,0,u*.6,sh+2,u*.08);g.fill();g.fillStyle=shade(c,.5);g.fillRect(i*u+u*.27,u*.04,u*.1,sh*.65)}
-  const gr=g.createLinearGradient(0,sh,0,sh+bh);gr.addColorStop(0,shade(c,.2));gr.addColorStop(.55,c);gr.addColorStop(1,shade(c,-.3));
+  const gr=g.createLinearGradient(0,sh,0,sh+bh);if(S.hc){gr.addColorStop(0,c);gr.addColorStop(1,c)}else{gr.addColorStop(0,shade(c,.2));gr.addColorStop(.55,c);gr.addColorStop(1,shade(c,-.3))}
   g.fillStyle=gr;rr(g,0,sh,w,bh,u*.1);g.fill();
   g.fillStyle=shade(c,.55);g.fillRect(u*.1,sh+u*.07,w-u*.2,Math.max(1,u*.06));
   g.strokeStyle=shade(c,-.5);g.lineWidth=Math.max(1,u*.04);rr(g,.5,sh+.5,w-1,bh-1,u*.1);g.stroke();
   if(gift){g.fillStyle='#fff';g.fillRect(w/2-u*.13,sh,u*.26,bh);g.fillRect(0,sh+bh/2-u*.11,w,u*.22);g.beginPath();g.ellipse(w/2-u*.22,sh-u*.02,u*.2,u*.13,-.4,0,Math.PI*2);g.ellipse(w/2+u*.22,sh-u*.02,u*.2,u*.13,.4,0,Math.PI*2);g.fill()}
-  s.w=w;s.h=bh+sh;s.sh=sh;s.top=shade(c,.3);s.side=shade(c,-.32);s.bot=shade(c,-.5);sprites.set(k,s);return s;
+  s.w=w;s.h=bh+sh;s.sh=sh;s.top=S.hc?c:shade(c,.3);s.side=S.hc?shade(c,-.12):shade(c,-.32);s.bot=S.hc?shade(c,-.18):shade(c,-.5);sprites.set(k,s);return s;
 }
 /* ---------- profundidad 3D (prueba): punto de fuga que se mueve al lado contrario de la gente, como una ventana ---------- */
 const VP={x:0,y:0};
@@ -169,7 +171,7 @@ function drawBrick(s,x,y,r,a,z){
   ctx.save();ctx.translate(cx,cy);if(r)ctx.rotate(r);if(sc!==1)ctx.scale(sc,sc);
   if(S.depth)extrude(s,cx,cy,r||0,sc,z||0);
   ctx.drawImage(s,-s.w/2,-s.h/2,s.w,s.h);
-  if(S.hc){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,s.w/Math.max(1,Math.round(s.w/(s.h*.8)))*.09)/sc;rr(ctx,-s.w/2,-s.h/2+s.sh,s.w,s.h-s.sh,s.h*.08);ctx.stroke()}
+  if(S.hc){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,s.w/Math.max(1,Math.round(s.w/(s.h*.8)))*.13)/sc;rr(ctx,-s.w/2,-s.h/2+s.sh,s.w,s.h-s.sh,s.h*.08);ctx.stroke()}
   ctx.restore();ctx.globalAlpha=1;
 }
 function drawRoom(){
@@ -396,7 +398,7 @@ function bigWord(word,y,alpha,scale){
   ctx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;
   const w0=ctx.measureText(word).width;if(w0>W*.92){fs*=W*.92/w0;ctx.font=`${fs}px 'Lilita One',system-ui,sans-serif`}
   let x=W/2-ctx.measureText(word).width/2;
-  [...word].forEach((ch,i)=>{const w=ctx.measureText(ch).width,c=PAL[(i+Math.floor(t*2))%PAL.length],yy=y+Math.sin(t*4+i*.7)*fs*.06;if(S.hc){ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=fs*.16;ctx.strokeText(ch,x,yy)}else{ctx.fillStyle=shade(c,-.6);ctx.fillText(ch,x+fs*.05,yy+fs*.07)}ctx.fillStyle=c;ctx.fillText(ch,x,yy);x+=w});
+  [...word].forEach((ch,i)=>{const w=ctx.measureText(ch).width,c=PAL[(i+Math.floor(t*2))%PAL.length],yy=y+Math.sin(t*4+i*.7)*fs*.06;if(S.hc){ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=fs*.2;ctx.strokeText(ch,x,yy)}else{ctx.fillStyle=shade(c,-.6);ctx.fillText(ch,x+fs*.05,yy+fs*.07)}ctx.fillStyle=c;ctx.fillText(ch,x,yy);x+=w});
   ctx.restore();return fs;
 }
 const LOGO=new Image();LOGO.src='marca/logo-negativo.png';
@@ -555,10 +557,46 @@ function snow(dt){
     ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill()}
 }
 
-const STEP=[rainStep,silStep,bubStep,gardenStep,rocketStep,towerStep,kidsStep],DRAW=[rainDraw,silDraw,bubDraw,gardenDraw,rocketDraw,towerDraw,kidsDraw];
+/* ---------- escena 8: fábrica de fichas — salen de las cajas de LEGO, saltan y caen en el tablero verde ---------- */
+const FB={b:[],acc:0,count:0,msgT:0,msg:''};
+function factReset(){FB.b=[];FB.acc=0;FB.count=0;FB.msgT=0}
+function factSides(){return S.bins!=='right'?{s0:.04,s1:.4,t0:.56,t1:.96}:{s0:.6,s1:.96,t0:.04,t1:.44}}
+function factPlan(b,x0,y0,boost){
+  const sd=factSides(),w=b.st*b.u,h=b.u*1.32,tx=Math.max(0,Math.min(W-w,W*(sd.t0+R1()*(sd.t1-sd.t0))-w/2));
+  b.T=1+R1()*.5+(boost||0)*.7;b.g=H*1.6;b.x0=x0;b.y0=y0;b.t=0;b.vx=(tx-x0)/b.T;b.vy=((floorY()-h)-y0-b.g*b.T*b.T/2)/b.T;b.spin=(R1()-.5)*7;b.state='fly';
+}
+function factSpawn(boost){
+  if(FB.b.length>70)return;const sd=factSides(),u=U*1.2,st=1+(R1()*3|0),w=st*u;
+  const x0=Math.max(0,Math.min(W-w,W*(sd.s0+R1()*(sd.s1-sd.s0))-w/2)),b={st,u,c:pick(PAL),cd:0,lt:0,sink:0};
+  factPlan(b,x0,floorY(),boost);FB.b.push(b);spark(x0+w/2,floorY()-4,b.c,3,140,.5,U*.18);
+}
+function factStep(dt){
+  FB.acc+=dt*(1.1+activity*30);while(FB.acc>1){FB.acc--;factSpawn(Math.min(1,activity*20))}
+  const fy=floorY();
+  for(const b of FB.b){
+    const w=b.st*b.u,h=b.u*1.32;b.cd-=dt;
+    if(b.state==='fly'){b.t+=dt;b.x=b.x0+b.vx*b.t;b.y=b.y0+b.vy*b.t+b.g*b.t*b.t/2;b.r=b.spin*Math.max(0,b.T-b.t);
+      if(b.cd<=0&&b.t>.15&&m(b.x+w/2,b.y+h/2)>.5){factPlan(b,b.x,b.y,1);b.cd=.5;tone(pick(NOTES),.12,'square',.05);spark(b.x+w/2,b.y+h/2,b.c,6,240,.6,U*.2)}
+      if(b.t>=b.T){b.state='land';b.x=b.x0+b.vx*b.T;b.y=fy-h;b.r=0;b.lt=0}}
+    else if(b.state==='land'){b.lt+=dt;if(b.lt>.28){b.state='sink';spark(b.x+w/2,fy-2,'#5CCCA0',8,200,.6,U*.2);tone(NOTES[FB.count%NOTES.length],.15,'triangle',.08)}}
+    else if(b.state==='sink'){b.sink=Math.min(1,b.sink+dt/.35);if(b.sink>=1){b.state='done';FB.count++;if(FB.count%30===0){FB.msg='¡'+FB.count+' fichas al tablero!';FB.msgT=2.4;spark(W/2,H*.3,null,40,380,1.2,U*.24);tone(NOTES[5],.5,'triangle',.12)}}}
+  }
+  FB.b=FB.b.filter(b=>b.state!=='done');
+}
+function factDraw(dt){
+  const fy=floorY();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,fy);ctx.clip();
+  for(const b of FB.b){const s=brick(b.c,b.st,b.u,false),h=b.u*1.32,bounce=b.state==='land'?-Math.sin(Math.min(1,b.lt/.28)*Math.PI)*h*.18:0,sink=b.state==='sink'?b.sink*b.sink*h*1.3:0;
+    drawBrick(s,b.x,b.y+bounce+sink,b.r||0)}
+  ctx.restore();
+  if(FB.msgT>0){FB.msgT-=dt;bigWord(FB.msg,H*.22,Math.min(1,FB.msgT*2),.6)}
+  else if(aA<.5)bigWord('¡Llenemos el tablero!',H*.1,1,.45);
+}
+
+const STEP=[rainStep,silStep,bubStep,gardenStep,rocketStep,towerStep,kidsStep,factStep],DRAW=[rainDraw,silDraw,bubDraw,gardenDraw,rocketDraw,towerDraw,kidsDraw,factDraw];
 let last=performance.now(),fps=60,trans=0,sceneT=0,pendingReload=false;
-function switchScene(n){S.scene=n;sceneT=0;trans=1;P=[];save();if(n===0)rainReset();if(n===2)B=[];if(n===3)F=[];if(n===4)rocketReset();if(n===5)towerReset();if(n===6)kidsReset()}
-function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);U=Math.max(16,S.hc?Math.min(W/11,H/8):Math.min(W/14,H/10));VP.x=W/2;VP.y=H*.42;sprites.clear();rainReset();setupSil();towerReset()}
+function switchScene(n){S.scene=n;sceneT=0;trans=1;P=[];save();if(n===0)rainReset();if(n===2)B=[];if(n===3)F=[];if(n===4)rocketReset();if(n===5)towerReset();if(n===6)kidsReset();if(n===7)factReset()}
+function resize(){cv.style.filter=S.hc?'saturate(1.9) contrast(1.2)':'';DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);U=Math.max(16,S.hc?Math.min(W/11,H/8):Math.min(W/14,H/10));VP.x=W/2;VP.y=H*.42;sprites.clear();rainReset();setupSil();towerReset()}
 function frame(t){
   const dt=Math.min(.05,Math.max(.001,(t-last)/1000));last=t;fps=fps*.95+(1/dt)*.05;
   sample(dt);
@@ -607,7 +645,7 @@ function nextScene(){for(let i=1;i<=NAMES.length;i++){const n=(S.scene+i)%NAMES.
 function renderPanel(){
   scenesEl.innerHTML=NAMES.map((n,i)=>`<div class="sc${i===S.scene?' now':''}"><button class="play" data-i="${i}" aria-label="Mostrar ${n}">${ICONS[i]}<b>${i+1} · ${n}</b><span>${DESC[i]}</span></button><label class="sw"><input type="checkbox" data-on="${i}"${S.on[i]?' checked':''}> En rotación</label></div>`).join('');
   per.value=S.period;$('perV').textContent=S.period+' s';sen.value=S.sens;$('senV').textContent=S.sens+'/10';
-  aut.checked=S.auto;snd.checked=S.sound;mir.checked=S.mirror;$('dep').checked=S.depth;$('sea').value=S.season;$('hc').checked=S.hc;
+  aut.checked=S.auto;snd.checked=S.sound;mir.checked=S.mirror;$('dep').checked=S.depth;$('sea').value=S.season;$('bins').value=S.bins;$('hc').checked=S.hc;
   $('bgs').innerHTML=BGS.map(([c,n])=>`<button type="button" data-bg="${c}" title="${n}" aria-label="${n}" style="background:${c}"${c===S.bg?' class="on"':''}></button>`).join('')+`<input type="color" id="bgc" value="${S.bg}" aria-label="Otro color" title="Otro color">`;
 }
 function openPanel(){renderPanel();panel.classList.remove('hide')}
@@ -619,6 +657,7 @@ aut.addEventListener('change',()=>{S.auto=aut.checked;save()});
 function setBg(c){if(!/^#[0-9a-fA-F]{6}$/.test(c))return;S.bg=c.toLowerCase()==='#000000'?'#000000':c;save();for(const b of $('bgs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.bg===S.bg)}
 $('bgs').addEventListener('click',e=>{const b=e.target.closest('button[data-bg]');if(b){setBg(b.dataset.bg);$('bgc').value=S.bg}});
 $('bgs').addEventListener('input',e=>{if(e.target.id==='bgc')setBg(e.target.value)});
+$('bins').addEventListener('change',e=>{S.bins=e.target.value==='right'?'right':'left';save()});
 $('sea').addEventListener('change',e=>{S.season=e.target.value==='navidad'?'navidad':'normal';if(XMAS()&&S.bg==='#000000')S.bg='#b3121f';sprites.clear();save();renderPanel()});
 $('hc').addEventListener('change',e=>{S.hc=e.target.checked;save();resize()});
 /* ajustes remotos: config.json en Cloudflare cambia temporada, fondo y contraste sin tocar el PC del local */
